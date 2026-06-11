@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Dienstplanwünsche – Pflegedienst Herrlich</title>
+<style>
+  :root {
+    --navy: #1B2A5C; --navy-light: #2a3f7e; --teal: #0784A3;
+    --teal-light: #e8f6fa; --white: #ffffff; --bg: #f4f6fb;
+    --text: #1a1a2e; --muted: #6b7280; --border: #d1d9ef; --radius: 12px; --radius-sm: 8px;
+    --green: #16a34a; --green-bg: #dcfce7; --green-border: #86efac;
+    --blue: #1d6fa8; --blue-bg: #dbeafe; --blue-border: #93c5fd;
+    --orange: #d97706; --orange-bg: #fff7ed; --orange-border: #fcd34d;
+    --red: #dc2626; --red-bg: #fef2f2; --red-border: #fca5a5;
+    --we-free: #D9E1F2; --we-free-text: #2E5EA8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+  .header { background: var(--navy); padding: 20px 20px 18px; text-align: center; }
+  .header-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: var(--teal); text-transform: uppercase; margin-bottom: 6px; }
+  .header h1 { font-size: 18px; font-weight: 700; color: var(--white); line-height: 1.3; }
+  .header-sub { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+
+  .container { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+
+  .card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); margin-top: 16px; overflow: hidden; }
+  .card-header { background: var(--navy); padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+  .card-header .icon { width: 28px; height: 28px; border-radius: 6px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .card-header h2 { font-size: 13px; font-weight: 700; color: var(--white); }
+  .card-header p { font-size: 11px; color: rgba(255,255,255,0.65); margin-top: 1px; }
+  .card-body { padding: 16px; }
+
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-family: Arial, sans-serif; font-size: 14px; color: var(--text); background: var(--white); appearance: none; outline: none; transition: border-color 0.15s; }
+  select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(7,132,163,0.1); }
+  .select-wrap { position: relative; }
+  .select-wrap::after { content: "▾"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 12px; }
+
+  .stunden-badge { display: none; margin-top: 8px; padding: 8px 12px; background: var(--teal-light); border: 1px solid var(--teal); border-radius: var(--radius-sm); font-size: 12px; color: var(--teal); font-weight: 700; }
+  .we-info { display: none; margin-top: 8px; padding: 8px 12px; background: var(--we-free); border: 1px solid #93aee8; border-radius: var(--radius-sm); font-size: 11px; color: var(--we-free-text); font-weight: 600; }
+
+  .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .month-nav span { font-size: 13px; font-weight: 700; color: var(--navy); }
+  .month-nav button { background: none; border: 1.5px solid var(--border); border-radius: 6px; width: 28px; height: 28px; font-size: 14px; cursor: not-allowed; color: var(--muted); display: flex; align-items: center; justify-content: center; opacity: 0.4; }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow { text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); padding: 3px 0; text-transform: uppercase; }
+  .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid transparent; transition: all 0.12s; position: relative; user-select: none; -webkit-tap-highlight-color: transparent; flex-direction: column; gap: 1px; }
+  .cal-day.empty { cursor: default; }
+
+  /* Wochenende allgemein gesperrt */
+  .cal-day.we-blocked { color: var(--muted); background: #f3f4f6; cursor: not-allowed; font-weight: 400; font-size: 11px; }
+  .cal-day.we-blocked .we-label { font-size: 8px; color: #aaa; font-weight: 400; }
+
+  /* Pflege-WE frei (vordefiniert) */
+  .cal-day.we-fixed-free { background: var(--we-free) !important; color: var(--we-free-text) !important; cursor: not-allowed; font-weight: 700; font-size: 11px; }
+  .cal-day.we-fixed-free .we-label { font-size: 8px; color: var(--we-free-text); font-weight: 600; }
+
+  /* Pflege-WE Dienst */
+  .cal-day.we-duty { background: #e8e8e8; color: #999; cursor: not-allowed; font-size: 11px; }
+  .cal-day.we-duty .we-label { font-size: 8px; color: #bbb; }
+
+  .cal-day:not(.we-blocked):not(.we-fixed-free):not(.we-duty):not(.empty) { background: #f9fafb; }
+  .cal-day:not(.we-blocked):not(.we-fixed-free):not(.we-duty):not(.empty):hover { background: var(--teal-light); border-color: var(--teal); }
+
+  .cal-day.sel-frei { background: var(--green-bg) !important; border-color: var(--green-border) !important; color: var(--green) !important; }
+  .cal-day.sel-urlaub { background: var(--blue-bg) !important; border-color: var(--blue-border) !important; color: var(--blue) !important; }
+  .cal-day.sel-frueh { background: var(--orange-bg) !important; border-color: var(--orange-border) !important; color: var(--orange) !important; }
+  .cal-day.sel-frueh::before { content: "F"; position: absolute; top: 1px; right: 3px; font-size: 8px; font-weight: 900; }
+  .cal-day.sel-spaet { background: var(--red-bg) !important; border-color: var(--red-border) !important; color: var(--red) !important; }
+  .cal-day.sel-spaet::before { content: "S"; position: absolute; top: 1px; right: 3px; font-size: 8px; font-weight: 900; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); padding: 4px 8px; border-radius: 20px; border: 1.5px solid var(--border); background: var(--white); cursor: pointer; transition: all 0.12s; font-weight: 600; user-select: none; }
+  .legend-item:hover { border-color: var(--navy); color: var(--navy); }
+  .legend-item.active { border-width: 2px; }
+  .legend-item .dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .legend-item[data-mode="frei"].active { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+  .legend-item[data-mode="urlaub"].active { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+  .legend-item[data-mode="frueh"].active { border-color: var(--orange); color: var(--orange); background: var(--orange-bg); }
+  .legend-item[data-mode="spaet"].active { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+
+  .mode-hint { font-size: 11px; color: var(--muted); margin-bottom: 10px; padding: 7px 10px; background: var(--bg); border-radius: 6px; text-align: center; }
+  .mode-hint strong { color: var(--navy); }
+
+  .selection-summary { margin-top: 14px; }
+  .sel-group { margin-bottom: 8px; }
+  .sel-group-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 28px; }
+  .chip { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .chip-frei { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .chip-urlaub { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .chip-frueh { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
+  .chip-spaet { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .chip-empty { background: var(--bg); color: var(--muted); border: 1px dashed var(--border); font-weight: 400; font-style: italic; }
+
+  .btn-submit { width: 100%; margin-top: 20px; padding: 15px; background: var(--teal); color: var(--white); font-family: Arial, sans-serif; font-size: 15px; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; transition: background 0.15s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-submit:hover { background: #0693b5; }
+  .btn-submit:active { transform: scale(0.98); }
+  .btn-submit:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+
+  .success-screen { display: none; text-align: center; padding: 48px 24px; }
+  .success-icon { width: 72px; height: 72px; background: var(--green-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; margin: 0 auto 20px; border: 3px solid var(--green-border); }
+  .success-screen h2 { font-size: 20px; color: var(--navy); margin-bottom: 10px; }
+  .success-screen p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .success-data { margin-top: 20px; text-align: left; background: var(--bg); border-radius: var(--radius-sm); padding: 14px; }
+  .success-data .row { display: flex; gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .success-data .row:last-child { border-bottom: none; }
+  .success-data .key { font-weight: 700; color: var(--navy); min-width: 110px; }
+  .success-data .val { color: var(--text); }
+  .data-box { margin-top: 16px; background: #0f172a; border-radius: var(--radius-sm); padding: 12px; position: relative; }
+  .data-box pre { font-size: 10px; color: #a5f3fc; white-space: pre-wrap; word-break: break-all; font-family: monospace; }
+  .copy-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.1); border: none; border-radius: 4px; padding: 4px 8px; color: white; font-size: 10px; cursor: pointer; }
+  .copy-btn:hover { background: rgba(255,255,255,0.2); }
+  .footer-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 20px; padding: 0 16px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Pflegedienst Herrlich</div>
+  <h1>Dienstplanwünsche August 2026</h1>
+  <div class="header-sub">Abgabe bis 20. Juli 2026</div>
+</div>
+
+<div class="container" id="formView">
+
+  <div class="card">
+    <div class="card-header">
+      <div class="icon">👤</div>
+      <div><h2>Wer bist du?</h2><p>Name auswählen</p></div>
+    </div>
+    <div class="card-body">
+      <label for="nameSelect">Name</label>
+      <div class="select-wrap">
+        <select id="nameSelect" onchange="onNameSelect()">
+          <option value="">– Name auswählen –</option>
+          <option value="Lukasz|32|A">Lukasz</option>
+          <option value="Patrick|40|A">Patrick</option>
+          <option value="Yasmine|Mini|none">Yasmine</option>
+          <option value="Esther|Mini|none">Esther</option>
+          <option value="Susanne|30|B">Susanne</option>
+          <option value="Maike|Mini|none">Maike</option>
+          <option value="Frank|36|B">Frank</option>
+          <option value="Romina|20|none">Romina</option>
+          <option value="Lilia|30|B">Lilia</option>
+          <option value="Diana|40|A">Diana</option>
+          <option value="Pia|40|none">Pia</option>
+          <option value="Swantje|32|A">Swantje</option>
+        </select>
+      </div>
+      <div class="stunden-badge" id="stundenBadge"></div>
+      <div class="we-info" id="weInfo"></div>
+    </div>
+  </div>
+
+  <div class="card" id="kalenderCard" style="display:none;">
+    <div class="card-header">
+      <div class="icon">📅</div>
+      <div><h2>Wünsche eintragen</h2><p>Modus wählen, dann Werktag antippen</p></div>
+    </div>
+    <div class="card-body">
+      <div class="legend">
+        <div class="legend-item active" data-mode="frei" onclick="setMode('frei')">
+          <div class="dot" style="background:#86efac;"></div>Wunschfrei
+        </div>
+        <div class="legend-item" data-mode="urlaub" onclick="setMode('urlaub')">
+          <div class="dot" style="background:#93c5fd;"></div>Urlaub
+        </div>
+        <div class="legend-item" data-mode="frueh" onclick="setMode('frueh')">
+          <div class="dot" style="background:#fcd34d;"></div>Muss Frühdienst
+        </div>
+        <div class="legend-item" data-mode="spaet" onclick="setMode('spaet')">
+          <div class="dot" style="background:#fca5a5;"></div>Muss Spätdienst
+        </div>
+      </div>
+      <div class="mode-hint" id="modeHint">Modus: <strong>Wunschfrei</strong> – Tippe auf einen Werktag. Nochmal tippen = entfernen.</div>
+
+      <div class="month-nav">
+        <button>‹</button>
+        <span>August 2026</span>
+        <button>›</button>
+      </div>
+      <div class="cal-grid" id="calGrid">
+        <div class="cal-dow">Mo</div><div class="cal-dow">Di</div><div class="cal-dow">Mi</div>
+        <div class="cal-dow">Do</div><div class="cal-dow">Fr</div>
+        <div class="cal-dow" style="color:#ef4444;">Sa</div>
+        <div class="cal-dow" style="color:#ef4444;">So</div>
+      </div>
+
+      <div class="selection-summary" id="selSummary">
+        <div class="sel-group"><div class="sel-group-label">🟢 Wunschfreitage</div><div class="chips" id="chipsFrei"><span class="chip chip-empty">Noch keine</span></div></div>
+        <div class="sel-group"><div class="sel-group-label">🔵 Urlaubstage</div><div class="chips" id="chipsUrlaub"><span class="chip chip-empty">Noch keine</span></div></div>
+        <div class="sel-group"><div class="sel-group-label">🟠 Muss-Frühdienst</div><div class="chips" id="chipsFrueh"><span class="chip chip-empty">Noch keine</span></div></div>
+        <div class="sel-group"><div class="sel-group-label">🔴 Muss-Spätdienst</div><div class="chips" id="chipsSpaet"><span class="chip chip-empty">Noch keine</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-submit" id="submitBtn" onclick="submitForm()" disabled>✓ Wünsche absenden</button>
+
+  <p class="footer-note">
+    🔵 Hellblau = dein vorgesehenes freies Wochenende (bereits fix eingetragen)<br>
+    Grau = Wochenende mit Dienst · Wochenenden können nicht gewählt werden
+  </p>
+</div>
+
+<div class="container">
+  <div class="card success-screen" id="successScreen">
+    <div class="success-icon">✓</div>
+    <h2>Danke, <span id="successName"></span>!</h2>
+    <p>Deine Dienstplanwünsche für August 2026 wurden erfasst.</p>
+    <div class="success-data" id="successData"></div>
+    <div class="data-box" id="dataBox">
+      <button class="copy-btn" onclick="copyData()">Kopieren</button>
+      <pre id="dataRaw"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const STUNDEN_MAP = {
+  "Lukasz":"32 Std/Woche → ca. 138 Std/Monat","Patrick":"40 Std/Woche → ca. 173 Std/Monat",
+  "Yasmine":"Minijob → ca. 40 Std/Monat","Esther":"Minijob → ca. 40 Std/Monat",
+  "Susanne":"30 Std/Woche → ca. 130 Std/Monat","Maike":"Minijob → ca. 40 Std/Monat",
+  "Frank":"36 Std/Woche → ca. 156 Std/Monat","Romina":"20 Std/Woche → ca. 87 Std/Monat",
+  "Lilia":"30 Std/Woche → ca. 130 Std/Monat","Diana":"40 Std/Woche → ca. 173 Std/Monat",
+  "Pia":"40 Std/Woche → ca. 173 Std/Monat","Swantje":"32 Std/Woche → ca. 138 Std/Monat",
+};
+
+// 14-tägige WE-Rotation August 2026
+// Gruppe A (frei 13./14.6.): frei 8./9. + 22./23.8.
+// Gruppe B (frei 20./21.6.): frei 1./2. + 15./16. + 29./30.8.
+const WE_FREE_DAYS = {
+  "A": [8,9,22,23],
+  "B": [1,2,15,16,29,30],
+  "none": []
+};
+const WE_INFO = {
+  "A": "📋 Deine vordefinierten freien Wochenenden im August: 8./9. und 22./23. August",
+  "B": "📋 Deine vordefinierten freien Wochenenden im August: 1./2., 15./16. und 29./30. August",
+  "none": ""
+};
+
+// 1. August 2026 = Samstag → FIRST_DOW = 5 (Mo=0)
+const FIRST_DOW = 5;
+const DAYS = 31;
+
+function dow(d) { return (FIRST_DOW + d - 1) % 7; }
+function isWeekend(d) { return dow(d) >= 5; }
+
+let currentMode = "frei";
+let selections = {};
+let currentName = "";
+let currentGroup = "none";
+
+const MODE_HINTS = {
+  frei: "Modus: <strong>Wunschfrei</strong> – Tippe auf einen Werktag. Nochmal tippen = entfernen.",
+  urlaub: "Modus: <strong>Urlaub</strong> – Markiere deine geplanten Urlaubstage.",
+  frueh: "Modus: <strong>Muss Frühdienst</strong> – Tage, an denen du <em>nur</em> Frühdienst kannst.",
+  spaet: "Modus: <strong>Muss Spätdienst</strong> – Tage, an denen du <em>nur</em> Spätdienst kannst.",
+};
+
+function buildCalendar() {
+  const grid = document.getElementById("calGrid");
+  // Leere Zellen entfernen (außer Kopfzeile)
+  while (grid.children.length > 7) grid.removeChild(grid.lastChild);
+
+  const freeDays = WE_FREE_DAYS[currentGroup] || [];
+
+  for (let i = 0; i < FIRST_DOW; i++) {
+    const e = document.createElement("div");
+    e.className = "cal-day empty"; grid.appendChild(e);
+  }
+  for (let d = 1; d <= DAYS; d++) {
+    const cell = document.createElement("div");
+    cell.id = `day-${d}`;
+
+    if (isWeekend(d)) {
+      const isPflege = currentGroup !== "none";
+      const isFree = freeDays.includes(d);
+      const dayNum = document.createElement("span");
+      dayNum.textContent = d;
+      const lbl = document.createElement("span");
+      lbl.className = "we-label";
+
+      if (isPflege && isFree) {
+        cell.className = "cal-day we-fixed-free";
+        lbl.textContent = "Frei";
+      } else if (isPflege && !isFree) {
+        cell.className = "cal-day we-duty";
+        lbl.textContent = "Dienst";
+      } else {
+        cell.className = "cal-day we-blocked";
+        lbl.textContent = "WE";
+      }
+      cell.appendChild(dayNum);
+      cell.appendChild(lbl);
+    } else {
+      cell.className = "cal-day";
+      cell.textContent = d;
+      cell.onclick = () => toggleDay(d);
+      // bestehende Selektion wiederherstellen
+      if (selections[d]) {
+        cell.className = `cal-day sel-${selections[d]}`;
+      }
+    }
+    grid.appendChild(cell);
+  }
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll(".legend-item").forEach(el =>
+    el.classList.toggle("active", el.dataset.mode === mode));
+  document.getElementById("modeHint").innerHTML = MODE_HINTS[mode];
+}
+
+function toggleDay(day) {
+  const cell = document.getElementById(`day-${day}`);
+  if (selections[day] === currentMode) {
+    delete selections[day];
+    cell.className = "cal-day";
+  } else {
+    selections[day] = currentMode;
+    cell.className = `cal-day sel-${currentMode}`;
+  }
+  updateChips();
+}
+
+function updateChips() {
+  const groups = {frei:[],urlaub:[],frueh:[],spaet:[]};
+  Object.entries(selections).forEach(([d,m]) => groups[m].push(Number(d)));
+  Object.keys(groups).forEach(m => groups[m].sort((a,b)=>a-b));
+  renderChips("chipsFrei", groups.frei, "chip-frei");
+  renderChips("chipsUrlaub", groups.urlaub, "chip-urlaub");
+  renderChips("chipsFrueh", groups.frueh, "chip-frueh");
+  renderChips("chipsSpaet", groups.spaet, "chip-spaet");
+}
+
+function renderChips(id, days, cls) {
+  const c = document.getElementById(id);
+  c.innerHTML = days.length === 0
+    ? '<span class="chip chip-empty">Noch keine</span>'
+    : days.map(d => `<span class="chip ${cls}" onclick="removeDay(${d})">${d}.8. ✕</span>`).join("");
+}
+
+function removeDay(day) {
+  delete selections[day];
+  const cell = document.getElementById(`day-${day}`);
+  if (cell) cell.className = "cal-day";
+  updateChips();
+}
+
+function onNameSelect() {
+  const val = document.getElementById("nameSelect").value;
+  const badge = document.getElementById("stundenBadge");
+  const weInfo = document.getElementById("weInfo");
+
+  if (!val) {
+    badge.style.display = "none";
+    weInfo.style.display = "none";
+    document.getElementById("kalenderCard").style.display = "none";
+    currentName = ""; currentGroup = "none";
+    document.getElementById("submitBtn").disabled = true;
+    return;
+  }
+
+  const parts = val.split("|");
+  currentName = parts[0];
+  currentGroup = parts[2] || "none";
+
+  badge.textContent = "⏱ " + STUNDEN_MAP[currentName];
+  badge.style.display = "block";
+
+  const weText = WE_INFO[currentGroup];
+  if (weText) {
+    weInfo.textContent = weText;
+    weInfo.style.display = "block";
+  } else {
+    weInfo.style.display = "none";
+  }
+
+  document.getElementById("kalenderCard").style.display = "block";
+  document.getElementById("submitBtn").disabled = false;
+
+  selections = {};
+  updateChips();
+  buildCalendar();
+}
+
+function submitForm() {
+  const groups = {frei:[],urlaub:[],frueh:[],spaet:[]};
+  Object.entries(selections).forEach(([d,m]) => groups[m].push(Number(d)));
+  Object.keys(groups).forEach(m => groups[m].sort((a,b)=>a-b));
+
+  const ts = new Date().toLocaleString("de-DE");
+  const std = document.getElementById("nameSelect").value.split("|")[1];
+  const freiStr   = groups.frei.map(d=>`${d}.8.2026`).join(", ")||"–";
+  const urlStr    = groups.urlaub.map(d=>`${d}.8.2026`).join(", ")||"–";
+  const fruehStr  = groups.frueh.map(d=>`${d}.8.2026`).join(", ")||"–";
+  const spaetStr  = groups.spaet.map(d=>`${d}.8.2026`).join(", ")||"–";
+
+  const rowData = `${ts}\t${currentName}\t${std}\t${freiStr}\t${urlStr}\t${fruehStr}\t${spaetStr}\tAugust 2026`;
+
+  document.getElementById("formView").style.display = "none";
+  document.getElementById("successScreen").style.display = "block";
+  document.getElementById("successName").textContent = currentName;
+
+  const rows = [
+    ["Abgesendet", ts],
+    ["Wunschfreitage", freiStr],
+    ["Urlaubstage", urlStr],
+    ["Muss-Frühdienst", fruehStr],
+    ["Muss-Spätdienst", spaetStr],
+  ];
+  document.getElementById("successData").innerHTML = rows
+    .map(([k,v])=>`<div class="row"><span class="key">${k}</span><span class="val">${v}</span></div>`).join("");
+  document.getElementById("dataRaw").textContent = rowData;
+
+  const WEBHOOK = "https://script.google.com/macros/s/AKfycbw1c2j5Lrw5bfJFzxWDgPkebtvfiH_xKeX7RJGMczovhHtkEtcRjJj46rfyicaddlymPA/exec";
+  if (WEBHOOK) {
+    const params = new URLSearchParams();
+    params.append("ts", ts);
+    params.append("name", currentName);
+    params.append("std", document.getElementById("nameSelect").value.split("|")[1]);
+    params.append("frei", freiStr);
+    params.append("urlaub", urlStr);
+    params.append("frueh", fruehStr);
+    params.append("spaet", spaetStr);
+    params.append("monat", "August 2026");
+    fetch(WEBHOOK, {
+      method: "POST",
+      mode: "no-cors",
+      body: params
+    }).catch(() => {});
+  }
+}
+
+function copyData() {
+  navigator.clipboard.writeText(document.getElementById("dataRaw").textContent).then(()=>{
+    const b = document.querySelector(".copy-btn");
+    b.textContent="✓ Kopiert!";
+    setTimeout(()=>b.textContent="Kopieren",2000);
+  });
+}
+
+buildCalendar();
+</script>
+</body>
+</html>
