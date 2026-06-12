@@ -415,7 +415,7 @@ function submitForm(){
   ].map(([k,v])=>`<div class="row"><span class="key">${k}</span><span class="val">${v}</span></div>`).join("");
   document.getElementById("dataRaw").textContent=rowData;
 
-  const WEBHOOK="https://script.google.com/macros/s/AKfycbw1c2j5Lrw5bfJFzxWDgPkebtvfiH_xKeX7RJGMczovhHtkEtcRjJj46rfyicaddlymPA/exec";
+  const WEBHOOK="https://script.google.com/macros/s/AKfycbxcn7k260SKP__X-HV3Ntill8y7NScvi3dBzZ0IZJzfuPicNwS-YZGpXt97T0E-u2DZ/exec";
   const params=new URLSearchParams();
   params.append("ts",ts); params.append("name",currentName); params.append("std",std);
   params.append("frei",freiStr); params.append("urlaub",urlStr);
